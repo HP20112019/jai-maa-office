@@ -38,7 +38,7 @@ button{cursor:pointer}
 .hint{font-size:.8rem;color:var(--muted);margin:0}
 .label{color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 .neg{color:var(--bad)}.pos{color:var(--good)}
-.brand{display:flex;align-items:center;gap:12px;padding-block:14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;padding-block:14px;border-bottom:1px solid var(--line);flex-wrap:wrap}.workspace{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;padding:6px;background:var(--surface2);border:1px solid var(--line);border-radius:12px}.workspace a{color:var(--muted);text-decoration:none;font-weight:600;font-size:.82rem;padding:7px 11px;border-radius:8px}.workspace a:hover,.workspace a[aria-current=page]{background:var(--accent);color:var(--accent-fg)}
 .logo{width:40px;height:40px;border-radius:10px;background:var(--accent);color:var(--brand);font-family:var(--font-head);font-weight:700;display:flex;align-items:center;justify-content:center;letter-spacing:.02em;flex:0 0 auto}
 .logo.big{width:64px;height:64px;font-size:1.5rem;border-radius:16px}
 .bn{flex:1;min-width:140px}.bn .name{font-family:var(--font-head);font-weight:700;font-size:1.15rem;line-height:1.2}
@@ -269,7 +269,7 @@ async function boot(){
 function resetSession(){unsubscribe();known=null;state.status='login';state.profile=null;state.orders=[];state.people=[];state.products=[];state.customers=[];state.events=[];state.openId=null;state.view='orders';state.form={};state.editCustomer=null;}
 
 /* ---------- views ---------- */
-function brandBar(sub,right){return '<header class="brand"><div class="logo" aria-hidden="true">JM</div><div class="bn"><div class="name">Jai Maa Enterprises</div><div class="sub">'+esc(sub)+'</div></div>'+(right||'')+'</header>';}
+function brandBar(sub,right){return '<header class="brand"><div class="logo" aria-hidden="true">JM</div><div class="bn"><div class="name">Jai Maa Enterprises</div><div class="sub">'+esc(sub)+'</div></div>'+(right||'')+'</header><nav class="workspace" aria-label="Jai Maa workspaces"><a href="./" aria-current="page">Office</a><a href="operations.html">Operations</a><a href="https://hp20112019.github.io/jai-maa-salesman/">Salesman</a><a href="https://hp20112019.github.io/jai-maa-customer/">Shop</a></nav>';}
 function centerView(title,msg,btn){
   return '<div class="login"><div class="brandbig"><div class="logo big" aria-hidden="true">JM</div><h1>Jai Maa Enterprises</h1></div><div class="card stack"><h2>'+esc(title)+'</h2><p class="sub" style="margin:0">'+esc(msg)+'</p>'+(btn||'')+'</div></div>';
 }
