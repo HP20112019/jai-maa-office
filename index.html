@@ -131,6 +131,22 @@ dl.tot .grand dt,dl.tot .grand dd{color:var(--fg);font-family:var(--font-head);f
   body{background:#fff;color:#000;padding:0}.brand .btn,.tabs,.bar .btn,.btns,.datebox,.noprint,#toast{display:none!important}
   .card{border:1px solid #bbb;break-inside:avoid}.detail{grid-template-columns:1fr 1fr}
 }
+/* Premium navy-and-gold polish */
+body{background-image:radial-gradient(ellipse at 12% 0%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 34rem)}
+.brand{background:linear-gradient(115deg,var(--accent),color-mix(in srgb,var(--accent) 82%,#0b1727));border-bottom:3px solid var(--brand);box-shadow:0 8px 28px #10243a18}
+.brand .logo{box-shadow:0 3px 12px #0002}
+.card,.tablewrap,.summary .tile,.detail{border-radius:16px;box-shadow:0 5px 18px #14243a0a;transition:box-shadow .18s ease,transform .18s ease}
+.card:hover{box-shadow:0 9px 25px #14243a14}
+.tabs{gap:7px}
+.tabs button,.btn,.bar .btn{border-radius:11px;transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
+.btn:hover,.tabs button:hover,.bar .btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px #14243a16}
+.btn.primary,.brand .btn{box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 75%,#000)}
+.tbl tbody tr{transition:background .14s ease}
+.tbl tbody tr:hover{background:color-mix(in srgb,var(--info-bg) 55%,var(--surface))}
+input,select,textarea{border-radius:10px;transition:border-color .15s ease,box-shadow .15s ease}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--info);box-shadow:0 0 0 3px color-mix(in srgb,var(--info) 18%,transparent)}
+@media(prefers-reduced-motion:reduce){.card,.btn,.tabs button,.bar .btn,.tbl tbody tr{transition:none}}
+
 </style>
 </head>
 <body>
