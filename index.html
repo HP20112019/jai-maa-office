@@ -419,7 +419,7 @@ function customersView(){
   return h+'</div>';
 }
 function mainView(){
-  var right='<div class="btns"><span class="sub" style="align-self:center">'+esc(state.profile.name||'Office')+'</span><button class="btn btn-small" data-action="signout">Sign out</button></div>';
+  var right='<div class="btns"><a class="btn btn-small" href="operations.html">Operations</a><span class="sub" style="align-self:center">'+esc(state.profile.name||'Office')+'</span><button class="btn btn-small" data-action="signout">Sign out</button></div>';
   var h=brandBar('Main Office · Orders',right);
   if(state.loadErr)h+='<div class="banner">'+esc(state.loadErr)+'</div>';
   var o=state.openId?find(state.orders,state.openId):null;
