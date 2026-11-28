@@ -165,6 +165,7 @@ function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.c
 function effTotal(o){if(o.final_total!=null)return Number(o.final_total);if(o.status==='replied'&&o.agreed_total!=null)return Number(o.agreed_total);return Number(o.total);}
 function find(list,id){for(var i=0;i<list.length;i++){if(list[i].id===id)return list[i];}return null;}
 function pill(s){return '<span class="pill s-'+s+'">'+esc(STATUS[s]||s)+'</span>';}
+function orderStatusPill(o){return o.is_complete?'<span class="pill s-complete">Completed</span>':pill(o.status);}
 function completePill(o){return o.is_complete?'<span class="pill s-complete">Complete</span>':'<span class="pill s-no">Not complete</span>';}
 function canComplete(o){return o.status==='confirmed'||o.status==='dispatched';}
 function dueHtml(o){
@@ -315,7 +316,7 @@ function ordersView(){
       '<td data-l="Customer"><div><div class="nm">'+esc(o.customer_name)+'</div><div class="sub">'+esc(o.customer_place||'')+'</div></div></td>'+
       '<td class="r" data-l="Total">'+money(effTotal(o))+'</td>'+
       '<td data-l="Deliver by"><div>'+esc(fmtDate(o.delivery_date))+dueHtml(o)+'</div></td>'+
-      '<td data-l="Status">'+pill(o.status)+'</td>'+
+      '<td data-l="Status">'+orderStatusPill(o)+'</td>'+
       '<td data-l="Complete"><div>'+(o.status==='cancelled'?'<span class="sub">—</span>':completePill(o))+
         (canComplete(o)?'<div style="margin-top:6px"><button class="btn btn-small'+(o.is_complete?'':' btn-good')+'" data-action="toggle-complete" data-id="'+esc(o.id)+'"'+(state.busy?' disabled':'')+'>'+(o.is_complete?'Mark not complete':'Mark complete')+'</button></div>':'')+'</div></td></tr>';
   });
@@ -340,7 +341,7 @@ function printChallan(o){
 }
 function detailView(o){
   var h='<div class="bar noprint"><button class="btn" data-action="back">← All orders</button><button class="btn" data-action="print">Print order</button><button class="btn btn-primary" data-action="print-challan">Print delivery challan</button></div>';
-  h+='<div class="bar"><div><div class="sub">'+esc(o.order_no)+' · created '+esc(fmtTime(o.created_at))+'</div><h1>'+esc(o.customer_name)+'</h1><div class="sub">'+esc([o.customer_place,o.customer_phone].filter(Boolean).join(' · '))+'</div><div class="sub">Salesman: '+esc(o.salesman_name)+'</div></div><div class="btns">'+pill(o.status)+(o.status==='cancelled'?'':completePill(o))+'</div></div>';
+  h+='<div class="bar"><div><div class="sub">'+esc(o.order_no)+' · created '+esc(fmtTime(o.created_at))+'</div><h1>'+esc(o.customer_name)+'</h1><div class="sub">'+esc([o.customer_place,o.customer_phone].filter(Boolean).join(' · '))+'</div><div class="sub">Salesman: '+esc(o.salesman_name)+'</div></div><div class="btns">'+orderStatusPill(o)+(o.status==='cancelled'||o.is_complete?'':completePill(o))+'</div></div>';
   h+='<div class="detail"><div class="col"><section class="card"><div class="items">';
   (o.items||[]).forEach(function(it){h+='<div class="it"><div style="min-width:0"><div>'+esc(it.name)+'</div><div class="q">'+esc(it.qty)+' '+esc(it.unit||'')+' × '+money(it.rate)+'</div></div><div class="a">'+money((Number(it.qty)||0)*(Number(it.rate)||0))+'</div></div>';});
   h+='</div><dl class="tot"><div><dt>Items total</dt><dd>'+money(o.subtotal)+'</dd></div>'+(Number(o.discount)?'<div><dt>Discount</dt><dd class="neg">− '+money(o.discount)+'</dd></div>':'')+
