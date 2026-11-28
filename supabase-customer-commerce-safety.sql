@@ -1,5 +1,10 @@
 -- Customer app access controls and catalogue RPC. Run after supabase-customer-commerce-migration.sql.
 alter table public.customer_accounts add column if not exists approved boolean not null default false;
+-- Customers may create their own pending account, but cannot self-approve or change approval.
+drop policy if exists customer_accounts_update_self on public.customer_accounts;
+drop policy if exists customer_accounts_insert_self on public.customer_accounts;
+create policy customer_accounts_insert_self on public.customer_accounts for insert to authenticated
+with check (user_id=auth.uid() and approved=false);
 drop policy if exists customer_accounts_office_manage on public.customer_accounts;
 create policy customer_accounts_office_manage on public.customer_accounts for all to authenticated
 using (exists(select 1 from public.profiles p where p.id=auth.uid() and p.active and p.role='office'))
