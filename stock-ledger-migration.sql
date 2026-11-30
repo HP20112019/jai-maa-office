@@ -177,3 +177,25 @@ revoke all on function public.stock_set_opening(uuid,numeric,timestamptz,text) f
 revoke all on function public.stock_log_decrease() from public;
 grant execute on function public.stock_set_opening(uuid,numeric,timestamptz,text) to authenticated;
 
+
+-- Prevent browser/API clients from directly overwriting stock balances.
+-- Stock changes remain possible inside the SECURITY DEFINER stock RPCs and the existing
+-- trusted order_action RPC (provided it is SECURITY DEFINER, as in the current setup).
+create or replace function public.stock_guard_direct_balance_edit()
+returns trigger language plpgsql
+as $$
+begin
+  if new.stock is distinct from old.stock
+     and current_user in ('authenticated','anon') then
+    raise exception 'stock_balance_managed_by_ledger';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists products_stock_balance_guard on public.products;
+create trigger products_stock_balance_guard
+before update of stock on public.products
+for each row execute function public.stock_guard_direct_balance_edit();
+
+revoke all on function public.stock_guard_direct_balance_edit() from public;
