@@ -130,7 +130,7 @@ create or replace function public.stock_set_opening(
 ) returns public.stock_movements
 language plpgsql security definer
 set search_path = public
-as $
+as $$
 declare
   v_role text;
   v_product public.products;
@@ -152,13 +152,12 @@ begin
   returning * into v_movement;
   return v_movement;
 end;
-$;
-
+$$;
 -- Capture stock decrements made by the existing order-confirmation workflow as outward
 -- movements. This keeps the existing order_action RPC compatible and preserves audit rows.
 create or replace function public.stock_log_decrease()
 returns trigger language plpgsql security definer set search_path=public
-as $
+as $$
 begin
   if coalesce(new.stock,0) < coalesce(old.stock,0) then
     insert into public.stock_movements(product_id,movement_type,quantity,occurred_at,created_by,notes)
@@ -166,8 +165,7 @@ begin
   end if;
   return new;
 end;
-$;
-
+$$;
 drop trigger if exists products_stock_decrease_ledger on public.products;
 create trigger products_stock_decrease_ledger
 after update of stock on public.products

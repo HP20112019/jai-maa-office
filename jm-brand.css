@@ -1,0 +1,25 @@
+/* Jai Maa Enterprises - shared brand layer (same file in Office, Salesman and Customer repos).
+   Loaded by config.js. Keeps logo, header banner, cards and focus style identical across apps. */
+:root{--jm-navy:#1F3A5F;--jm-navy-dark:#132945;--jm-orange:#E58A14}
+
+/* Logo: one image everywhere (replaces the plain "JM" text tile) */
+.logo{background:var(--jm-navy) url(jm-logo.svg) center/cover no-repeat!important;color:transparent!important;font-size:0!important;border:0!important;border-radius:12px!important;box-shadow:0 2px 10px rgba(16,36,58,.28)!important;overflow:hidden}
+.logo.big{border-radius:18px!important}
+
+/* Header banner: navy, orange base line, rounded - same on every page of every app */
+header.brand,body>header{background:linear-gradient(115deg,var(--jm-navy),var(--jm-navy-dark))!important;color:#fff!important;border:0!important;border-bottom:4px solid var(--jm-orange)!important;border-radius:14px!important;box-shadow:0 8px 24px rgba(16,36,58,.14)!important}
+header.brand{padding:14px 18px!important;margin-top:12px}
+header.brand .bn .name,header.brand h1,body>header h1{color:#fff!important;font-family:"Space Grotesk","Segoe UI",system-ui,sans-serif;font-weight:700}
+header.brand .bn .sub,header.brand .sub,body>header .brand-sub{color:#dbe5f2!important}
+body>header{width:min(1180px,calc(100% - 28px));margin:12px auto 0!important;padding:16px 18px!important}
+header.brand a{color:#fff;text-decoration:none;font-weight:600;opacity:.92}header.brand a:hover{opacity:1;text-decoration:underline}
+/* logo stays visible on the navy banner */
+header .logo,body>header .logo{width:48px!important;height:48px!important;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 2px 10px rgba(0,0,0,.3)!important}
+
+/* Stock page header has no logo tile of its own - add the same one */
+body>main>header.brand h1::before{content:"";display:inline-block;width:48px;height:48px;margin-right:12px;vertical-align:middle;border-radius:12px;background:var(--jm-navy) url(jm-logo.svg) center/cover no-repeat;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 2px 10px rgba(0,0,0,.3)}
+
+/* Same card and focus style in all apps */
+.card{border-radius:14px!important}
+:focus-visible{outline:2px solid var(--jm-orange)!important;outline-offset:2px}
+input:focus,select:focus,textarea:focus{border-color:var(--jm-navy)!important;box-shadow:0 0 0 3px rgba(31,58,95,.16)!important;outline:none}
