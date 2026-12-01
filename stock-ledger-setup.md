@@ -26,12 +26,15 @@ The source workbook has 138 Stock rows and a separate Rate Catalog. Preserve:
 The current products schema appears to identify products by name and stores a single unit field. Before importing all rows, the schema should be extended to model packing/variant separately and the existing name uniqueness/upsert behavior reviewed. Some stock quantities are text (quantity plus carton/sack/tin wording); these must be reviewed rather than silently converted.
 
 ## Deployment sequence
-1. Review this migration against the current production schema.
+1. Review the stock migrations against the current production schema and take a backup.
 2. Confirm order_action is SECURITY DEFINER so the direct-edit guard does not break the existing order confirmation flow.
-3. Apply the SQL in Supabase SQL Editor only after backup.
-4. Test with a non-production/test item: opening stock, inward stock, confirmed order deduction, date filtering and CSV.
-5. Resolve product variants and mixed-format quantities, then import opening stock from the private workbook through a controlled importer.
-6. Verify RLS and roles for office/salesman/customer before deploying.
+3. Apply the original stock and customer/order stock migrations in their documented order.
+4. Apply `supabase-order-stock-product-id-fix.sql` after `supabase-customers-stock-migration.sql`; it makes new order items use product UUIDs and avoids stock deductions matching a different same-name packing variant.
+5. Test with a non-production/test item: opening stock, inward stock, confirmed order deduction, cancellation/restock, date filtering and CSV.
+6. Resolve product variants and mixed-format quantities, then import opening stock from the private workbook through a controlled importer.
+7. Verify RLS and roles for office/salesman/customer before deploying.
+
+The Office Operations page only changes customer-catalogue visibility. Stock quantity changes must go through the Stock Ledger.
 
 ## Known limitation in this first draft
 Outward movements are captured when the existing order workflow decreases products.stock; the trigger currently does not attach the originating order ID. A later refinement should populate order_id directly from the order-action transaction context for complete transaction reporting.
