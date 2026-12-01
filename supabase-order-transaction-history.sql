@@ -23,7 +23,7 @@ declare
   v_product public.products;
   v_movement public.stock_movements;
 begin
-  if coalesce(auth.role(),'') <> 'service_role' then
+  if coalesce(auth.role(),'') <> 'service_role' and session_user not in ('postgres','supabase_admin') then
     raise exception 'initial_stock_import_only';
   end if;
   if p_quantity is null or p_quantity < 0 then raise exception 'bad_quantity'; end if;
