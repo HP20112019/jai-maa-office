@@ -138,7 +138,7 @@ declare
 begin
   select role into v_role from public.profiles
   where id = auth.uid() and active = true;
-  if coalesce(auth.role(),'') <> 'service_role' and v_role <> 'office' then raise exception 'not_allowed'; end if;
+  if coalesce(auth.role(),'') <> 'service_role' and session_user not in ('postgres','supabase_admin') and v_role <> 'office' then raise exception 'not_allowed'; end if;
   if p_quantity is null or p_quantity < 0 then raise exception 'bad_quantity'; end if;
   select * into v_product from public.products where id=p_product_id for update;
   if not found then raise exception 'product_not_found'; end if;
