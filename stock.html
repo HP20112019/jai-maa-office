@@ -10,7 +10,7 @@ main{max-width:1120px;margin:auto;display:grid;gap:14px}.brand{background:var(--
 <div id="msg" class="notice"></div>
 <section class="card" id="login"><h2>Office sign in</h2><form id="loginForm" class="grid"><div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div><div class="field"><label>Password</label><input id="password" type="password" required autocomplete="current-password"></div><div class="btnrow"><button class="btn primary">Sign in</button></div></form></section>
 <section class="card hidden" id="app">
-<div class="tabs"><button class="active" data-tab="items">Items & Rates</button><button data-tab="inward">Stock Inward</button><button data-tab="history">Transaction Export</button></div>
+<div class="tabs"><button class="active" data-tab="items">Items & Rates</button><button data-tab="opening">Opening Stock</button><button data-tab="inward">Stock Inward</button><button data-tab="history">Transaction Export</button></div>
 <section id="items" class="tabbody" style="padding-top:16px">
 <h2>Add / Edit Item (name and rate only)</h2><form id="productForm"><input type="hidden" id="productId">
 <div class="grid"><div class="field"><label>Item name</label><input id="pName" required></div><div class="field"><label>Packing / unit</label><input id="pUnit"></div><div class="field"><label>Rate (₹) — leave blank or enter 0 as supplied</label><input id="pRate" type="number" min="0" step="any"></div></div>
@@ -18,6 +18,7 @@ main{max-width:1120px;margin:auto;display:grid;gap:14px}.brand{background:var(--
 <p class="muted">Stock quantity cannot be edited here. It changes only through the ledger. Blank rate and zero rate are kept distinct.</p>
 <div class="tablewrap"><table><thead><tr><th>Item</th><th>Packing</th><th class="right">Rate</th><th class="right">Stock balance</th><th></th></tr></thead><tbody id="productRows"></tbody></table></div>
 </section>
+<section id="opening" class="tabbody hidden" style="padding-top:16px"><h2>Set opening stock</h2><p class="muted">Use once for the initial balance of an item. Existing balance or movement history cannot be overwritten.</p><form id="openingForm"><div class="grid"><div class="field"><label>Item</label><select id="oProduct" required></select></div><div class="field"><label>Opening quantity</label><input id="oQty" type="number" min="0" step="any" required></div><div class="field"><label>Date and time (IST)</label><input id="oDate" type="datetime-local" required></div></div><div class="field" style="margin-top:10px"><label>Notes (optional)</label><textarea id="oNotes"></textarea></div><div class="btnrow"><button class="btn primary">Save opening stock</button></div></form></section>
 <section id="inward" class="tabbody hidden" style="padding-top:16px"><h2>Record stock received</h2>
 <form id="inwardForm"><div class="grid">
 <div class="field"><label>Item</label><select id="iProduct" required></select></div><div class="field"><label>Received quantity</label><input id="iQty" type="number" min="0.001" step="any" required></div>
@@ -39,14 +40,16 @@ function dateForQuery(d,end){if(!d)return null;return d+(end?'T23:59:59+05:30':'
 async function loadProducts(){const r=await sb.from('products').select('*').order('name');if(r.error)throw r.error;products=r.data||[];renderProducts();}
 function renderProducts(){
 $('productRows').innerHTML=products.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.unit||'')+'</td><td class="right">'+moneyRate(p.rate)+'</td><td class="right">'+esc(p.stock??0)+'</td><td><button class="btn" data-edit="'+esc(p.id)+'">Edit</button></td></tr>').join('');
-$('iProduct').innerHTML='<option value="">Select item…</option>'+products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.unit||'')+'</option>').join('');
+var options='<option value="">Select item…</option>'+products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.unit||'')+'</option>').join('');
+$('iProduct').innerHTML=options;$('oProduct').innerHTML=options;
 }
 function resetProduct(){$('productId').value='';$('pName').value='';$('pUnit').value='';$('pRate').value='';}
 $('productRows').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const p=products.find(x=>x.id===b.dataset.edit);if(!p)return;$('productId').value=p.id;$('pName').value=p.name;$('pUnit').value=p.unit||'';$('pRate').value=rateText(p.rate);});
 $('clearProduct').onclick=resetProduct;
 $('productForm').onsubmit=async e=>{e.preventDefault();const rate=$('pRate').value.trim()===''?null:Number($('pRate').value);if(rate!==null&&(!Number.isFinite(rate)||rate<0)){msg('Rate must be blank or a non-negative number.',true);return;}
 const r=await sb.rpc('stock_save_product',{p_id:$('productId').value||null,p_name:$('pName').value.trim(),p_unit:$('pUnit').value.trim(),p_rate:rate});if(r.error){msg(r.error.message,true);return;}msg('Item details saved. Stock balance was not edited.');resetProduct();await loadProducts();};
-$('iDate').value=istNowInput();
+$('iDate').value=istNowInput();$('oDate').value=istNowInput();
+$('openingForm').onsubmit=async e=>{e.preventDefault();const dt=$('oDate').value,qty=Number($('oQty').value);if(!Number.isFinite(qty)||qty<0){msg('Opening quantity must be zero or positive.',true);return;}const r=await sb.rpc('stock_set_opening',{p_product_id:$('oProduct').value,p_quantity:qty,p_occurred_at:dt?new Date(dt).toISOString():null,p_notes:$('oNotes').value.trim()||'Opening stock'});if(r.error){msg(r.error.message,true);return;}msg(qty===0?'Zero opening balance confirmed.':'Opening stock recorded.');$('openingForm').reset();$('oDate').value=istNowInput();await loadProducts();};
 $('inwardForm').onsubmit=async e=>{e.preventDefault();const dt=$('iDate').value;const iso=dt?new Date(dt).toISOString():null;const qty=Number($('iQty').value);if(!qty||qty<=0){msg('Enter a positive received quantity.',true);return;}
 const r=await sb.rpc('stock_inward',{p_product_id:$('iProduct').value,p_quantity:qty,p_occurred_at:iso,p_supplier:$('iSupplier').value.trim(),p_bill_number:$('iBill').value.trim(),p_bill_details:$('iDetails').value.trim(),p_notes:$('iNotes').value.trim()});if(r.error){msg(r.error.message,true);return;}msg('Inward transaction recorded and stock balance updated.');$('inwardForm').reset();$('iDate').value=istNowInput();await loadProducts();};
 async function loadHistory(){let q=sb.from('stock_movements').select('*,products(name,unit)').order('occurred_at',{ascending:false}).limit(5000);const f=dateForQuery($('from').value,false),t=dateForQuery($('to').value,true);if(f)q=q.gte('occurred_at',f);if(t)q=q.lte('occurred_at',t);const r=await q;if(r.error){msg(r.error.message,true);return;}history=r.data||[];$('historyRows').innerHTML=history.map(x=>'<tr><td>'+esc(new Date(x.occurred_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+'</td><td>'+esc(x.products?.name||'')+'</td><td>'+esc(x.movement_type)+'</td><td>'+esc(x.quantity)+'</td><td>'+esc(x.supplier||'')+'</td><td>'+esc(x.bill_number||'')+'</td><td>'+esc(x.bill_details||'')+'</td></tr>').join('');msg('Loaded '+history.length+' transactions.');}
