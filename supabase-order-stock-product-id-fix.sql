@@ -65,8 +65,8 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
-declare
+as $$
+ declare
   item jsonb;
   v_items jsonb := '[]'::jsonb;
   v_id uuid;
@@ -107,7 +107,7 @@ begin
   NEW.items := v_items;
   return NEW;
 end;
-$;
+$$;
 
 drop trigger if exists orders_attach_product_ids on public.orders;
 create trigger orders_attach_product_ids
