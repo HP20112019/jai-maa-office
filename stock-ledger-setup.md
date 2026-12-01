@@ -6,9 +6,9 @@ This branch adds the first stock-ledger UI and SQL migration for Jai Maa Enterpr
 - Office-only Stock Ledger page (stock.html).
 - Product name, packing/unit and rate editing; the UI does not offer a stock-balance field.
 - Stock inward entry with quantity, date/time, supplier/maker, bill number and bill details.
-- Opening, inward and outward movement history table with date-range CSV export.
-- SQL RPCs for product detail updates, inward stock and one-time opening stock; the Stock Ledger UI exposes opening stock entry.
-- A trigger to record stock decreases performed by the existing order workflow.
+- Stock movement history and a separate order transaction history, both with date-range CSV export.
+- SQL RPCs for product detail updates and inward stock. Opening stock is not editable from the Office UI.
+- Order stock deductions and cancellation returns recorded against the originating order ID.
 - A database guard intended to reject direct stock balance changes from authenticated browser/API clients.
 
 ## Important: not yet live
