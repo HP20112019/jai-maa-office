@@ -66,7 +66,7 @@ language plpgsql
 security definer
 set search_path = public
 as $
-declare
+ declare
   item jsonb;
   v_items jsonb := '[]'::jsonb;
   v_id uuid;
