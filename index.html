@@ -286,7 +286,7 @@ async function boot(){
 function resetSession(){unsubscribe();known=null;state.status='login';state.profile=null;state.orders=[];state.people=[];state.products=[];state.customers=[];state.events=[];state.openId=null;state.view='orders';state.form={};state.editCustomer=null;}
 
 /* ---------- views ---------- */
-function brandBar(sub,right){return '<header class="brand"><div class="logo" aria-hidden="true">JM</div><div class="bn"><div class="name">Jai Maa Enterprises</div><div class="sub">'+esc(sub)+'</div></div>'+(right||'')+'</header><nav class="workspace" aria-label="Jai Maa workspaces"><a href="./" aria-current="page">Office</a><a href="operations.html">Operations</a></nav>';}
+function brandBar(sub,right){return '<header class="brand"><div class="logo" aria-hidden="true">JM</div><div class="bn"><div class="name">Jai Maa Enterprises</div><div class="sub">'+esc(sub)+'</div></div>'+(right||'')+'</header><nav class="workspace" aria-label="Jai Maa workspaces"><a href="./" aria-current="page">Office</a><a href="operations.html">Operations</a><a href="stock.html">Stock Ledger</a></nav>';}
 function centerView(title,msg,btn){
   return '<div class="login"><div class="brandbig"><div class="logo big" aria-hidden="true">JM</div><h1>Jai Maa Enterprises</h1></div><div class="card stack"><h2>'+esc(title)+'</h2><p class="sub" style="margin:0">'+esc(msg)+'</p>'+(btn||'')+'</div></div>';
 }
@@ -416,12 +416,9 @@ function salesmenView(){
   return h;
 }
 function productsView(){
-  var h='<form class="card stack" data-form="add-product"><h2>Add or update a product</h2><div class="field"><span>Product name</span><input type="text" id="p-name" data-bind="p-name" autocomplete="off" required value="'+esc(fv('p-name'))+'"></div>'+
-    '<div class="row2"><div class="field"><span>Unit</span><input type="text" id="p-unit" data-bind="p-unit" autocomplete="off" value="'+esc(fv('p-unit'))+'" placeholder="kg, bag, box"></div><div class="field"><span>Rate (₹ per unit)</span><input type="number" id="p-rate" data-bind="p-rate" inputmode="decimal" min="0" step="any" required value="'+esc(fv('p-rate'))+'"></div></div>'+
-    '<div class="field"><span>Available stock</span><input type="number" id="p-stock" data-bind="p-stock" inputmode="decimal" min="0" step="any" required value="'+esc(fv('p-stock','0'))+'"></div>'+
-    '<button class="btn btn-primary" type="submit"'+(state.busy?' disabled':'')+'>Save product and stock</button><p class="hint">Salesmen see the rate and available stock. Stock is deducted when an order is confirmed.</p></form>';
-  h+='<div class="card">'+(state.products.length?'':'<p class="hint">No products yet. Add products and opening stock here.</p>');
-  state.products.forEach(function(p){var a=state.confirm==='p:'+p.id;h+='<div class="srow"><div><div class="nm">'+esc(p.name)+'</div><div class="sub">'+money(p.rate)+' per '+esc(p.unit||'unit')+' · Stock: '+esc(p.stock==null?0:p.stock)+' '+esc(p.unit||'')+'</div></div><div class="btns"><button class="btn btn-small" data-action="edit-product" data-id="'+esc(p.id)+'">Edit</button><button class="btn btn-small btn-danger'+(a?' armed':'')+'" data-action="del-product" data-id="'+esc(p.id)+'">'+(a?'Tap again':'Delete')+'</button></div></div>';});
+  var h='<section class="card stack"><h2>Stock ledger</h2><p class="hint">Stock balance is maintained through opening stock and recorded inward/outward transactions. Direct balance editing is disabled in this screen.</p><div class="btns"><a class="btn btn-primary" href="stock.html">Open Stock Ledger</a></div></section>';
+  h+='<div class="card">'+(state.products.length?'':'<p class="hint">No products yet.</p>');
+  state.products.forEach(function(p){h+='<div class="srow"><div><div class="nm">'+esc(p.name)+'</div><div class="sub">'+(p.rate==null?'Rate blank':money(p.rate))+' per '+esc(p.unit||'unit')+' · Stock: '+esc(p.stock==null?0:p.stock)+' '+esc(p.unit||'')+'</div></div></div>';});
   return h+'</div>';
 }
 function customersView(){

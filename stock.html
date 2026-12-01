@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jai Maa Enterprises · Stock Ledger</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{--bg:#f4f3f0;--surface:#fff;--fg:#1b2430;--muted:#5e6a78;--line:#dad7d0;--navy:#1f3a5f;--gold:#e58a14}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px Inter,system-ui;padding:16px}
+main{max-width:1120px;margin:auto;display:grid;gap:14px}.brand{background:var(--navy);color:white;padding:16px;border-bottom:4px solid var(--gold);border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand h1{font:700 1.3rem 'Space Grotesk',sans-serif;margin:0}.brand a{color:white}.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button,.btn{padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--fg);cursor:pointer;font:inherit}.tabs button.active,.primary{background:var(--navy);color:white;border-color:var(--navy)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.field{display:grid;gap:5px}.field label{font-size:.82rem;color:var(--muted)}input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;background:white;color:var(--fg)}textarea{min-height:70px}.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.muted{color:var(--muted);font-size:.85rem}.notice{padding:10px;border-radius:9px;background:#fff2d9;color:#7b4b00}.error{background:#f9e2df;color:#922d25}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:.75rem;text-transform:uppercase;color:var(--muted)}.right{text-align:right}.hidden{display:none}h2{font:700 1.05rem 'Space Grotesk',sans-serif;margin:0 0 12px}#msg{display:none}.login{max-width:400px;margin:8vh auto}@media(max-width:600px){body{padding:10px}.card{padding:12px}}
+</style></head><body><main>
+<header class="brand"><div><h1>Jai Maa Enterprises</h1><div>Stock Ledger · Office</div></div><div><a href="./">← Office</a>　<a href="operations.html">Operations</a></div></header>
+<div id="msg" class="notice"></div>
+<section class="card" id="login"><h2>Office sign in</h2><form id="loginForm" class="grid"><div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div><div class="field"><label>Password</label><input id="password" type="password" required autocomplete="current-password"></div><div class="btnrow"><button class="btn primary">Sign in</button></div></form></section>
+<section class="card hidden" id="app">
+<div class="tabs"><button class="active" data-tab="items">Items & Rates</button><button data-tab="inward">Stock Inward</button><button data-tab="history">Transaction Export</button></div>
+<section id="items" class="tabbody" style="padding-top:16px">
+<h2>Add / Edit Item (name and rate only)</h2><form id="productForm"><input type="hidden" id="productId">
+<div class="grid"><div class="field"><label>Item name</label><input id="pName" required></div><div class="field"><label>Packing / unit</label><input id="pUnit"></div><div class="field"><label>Rate (₹) — leave blank or enter 0 as supplied</label><input id="pRate" type="number" min="0" step="any"></div></div>
+<div class="btnrow"><button class="btn primary">Save item details</button><button type="button" class="btn" id="clearProduct">Clear</button></div></form>
+<p class="muted">Stock quantity cannot be edited here. It changes only through the ledger. Blank rate and zero rate are kept distinct.</p>
+<div class="tablewrap"><table><thead><tr><th>Item</th><th>Packing</th><th class="right">Rate</th><th class="right">Stock balance</th><th></th></tr></thead><tbody id="productRows"></tbody></table></div>
+</section>
+<section id="inward" class="tabbody hidden" style="padding-top:16px"><h2>Record stock received</h2>
+<form id="inwardForm"><div class="grid">
+<div class="field"><label>Item</label><select id="iProduct" required></select></div><div class="field"><label>Received quantity</label><input id="iQty" type="number" min="0.001" step="any" required></div>
+<div class="field"><label>Date and time (IST)</label><input id="iDate" type="datetime-local" required></div><div class="field"><label>Supplier / maker</label><input id="iSupplier" required></div><div class="field"><label>Purchase / import bill number</label><input id="iBill"></div><div class="field"><label>Bill details</label><input id="iDetails"></div></div>
+<div class="field" style="margin-top:10px"><label>Notes (optional)</label><textarea id="iNotes"></textarea></div>
+<div class="btnrow"><button class="btn primary">Save inward transaction</button></div></form></section>
+<section id="history" class="tabbody hidden" style="padding-top:16px"><h2>Stock transaction history · CSV</h2><div class="grid"><div class="field"><label>From date</label><input id="from" type="date"></div><div class="field"><label>To date</label><input id="to" type="date"></div></div>
+<div class="btnrow"><button class="btn" id="loadHistory">Show transactions</button><button class="btn primary" id="exportHistory">Export CSV</button></div><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Date / time</th><th>Item</th><th>Type</th><th>Quantity</th><th>Supplier</th><th>Bill no.</th><th>Details</th></tr></thead><tbody id="historyRows"></tbody></table></div></section>
+</section></main>
+<script src="supabase.js"></script><script src="config.js"></script><script>
+(function(){
+const cfg=window.APP_CONFIG||{}, $=id=>document.getElementById(id);let sb,profile,products=[],history=[];
+function msg(t,error){$('msg').style.display='block';$('msg').textContent=t;$('msg').className=error?'notice error':'notice';}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function rateText(v){return v===null||v===undefined?'':Number(v).toLocaleString('en-IN');}
+function moneyRate(v){return v===null||v===undefined?'—':'₹'+Number(v).toLocaleString('en-IN');}
+function istNowInput(){const d=new Date(Date.now()+330*60000);return new Date(d).toISOString().slice(0,16);}
+function dateForQuery(d,end){if(!d)return null;return d+(end?'T23:59:59+05:30':'T00:00:00+05:30');}
+async function loadProducts(){const r=await sb.from('products').select('*').order('name');if(r.error)throw r.error;products=r.data||[];renderProducts();}
+function renderProducts(){
+$('productRows').innerHTML=products.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.unit||'')+'</td><td class="right">'+moneyRate(p.rate)+'</td><td class="right">'+esc(p.stock??0)+'</td><td><button class="btn" data-edit="'+esc(p.id)+'">Edit</button></td></tr>').join('');
+$('iProduct').innerHTML='<option value="">Select item…</option>'+products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.unit||'')+'</option>').join('');
+}
+function resetProduct(){$('productId').value='';$('pName').value='';$('pUnit').value='';$('pRate').value='';}
+$('productRows').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const p=products.find(x=>x.id===b.dataset.edit);if(!p)return;$('productId').value=p.id;$('pName').value=p.name;$('pUnit').value=p.unit||'';$('pRate').value=rateText(p.rate);});
+$('clearProduct').onclick=resetProduct;
+$('productForm').onsubmit=async e=>{e.preventDefault();const rate=$('pRate').value.trim()===''?null:Number($('pRate').value);if(rate!==null&&(!Number.isFinite(rate)||rate<0)){msg('Rate must be blank or a non-negative number.',true);return;}
+const r=await sb.rpc('stock_save_product',{p_id:$('productId').value||null,p_name:$('pName').value.trim(),p_unit:$('pUnit').value.trim(),p_rate:rate});if(r.error){msg(r.error.message,true);return;}msg('Item details saved. Stock balance was not edited.');resetProduct();await loadProducts();};
+$('iDate').value=istNowInput();
+$('inwardForm').onsubmit=async e=>{e.preventDefault();const dt=$('iDate').value;const iso=dt?new Date(dt).toISOString():null;const qty=Number($('iQty').value);if(!qty||qty<=0){msg('Enter a positive received quantity.',true);return;}
+const r=await sb.rpc('stock_inward',{p_product_id:$('iProduct').value,p_quantity:qty,p_occurred_at:iso,p_supplier:$('iSupplier').value.trim(),p_bill_number:$('iBill').value.trim(),p_bill_details:$('iDetails').value.trim(),p_notes:$('iNotes').value.trim()});if(r.error){msg(r.error.message,true);return;}msg('Inward transaction recorded and stock balance updated.');$('inwardForm').reset();$('iDate').value=istNowInput();await loadProducts();};
+async function loadHistory(){let q=sb.from('stock_movements').select('*,products(name,unit)').order('occurred_at',{ascending:false}).limit(5000);const f=dateForQuery($('from').value,false),t=dateForQuery($('to').value,true);if(f)q=q.gte('occurred_at',f);if(t)q=q.lte('occurred_at',t);const r=await q;if(r.error){msg(r.error.message,true);return;}history=r.data||[];$('historyRows').innerHTML=history.map(x=>'<tr><td>'+esc(new Date(x.occurred_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+'</td><td>'+esc(x.products?.name||'')+'</td><td>'+esc(x.movement_type)+'</td><td>'+esc(x.quantity)+'</td><td>'+esc(x.supplier||'')+'</td><td>'+esc(x.bill_number||'')+'</td><td>'+esc(x.bill_details||'')+'</td></tr>').join('');msg('Loaded '+history.length+' transactions.');}
+$('loadHistory').onclick=loadHistory;
+$('exportHistory').onclick=()=>{if(!history.length){msg('Load transactions for the selected date range first.',true);return;}const cols=['occurred_at','movement_type','item','packing','quantity','supplier','bill_number','bill_details','notes','order_id'];const rows=[cols,...history.map(x=>[x.occurred_at,x.movement_type,x.products?.name,x.products?.unit,x.quantity,x.supplier,x.bill_number,x.bill_details,x.notes,x.order_id])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='jai-maa-stock-transactions.csv';a.click();URL.revokeObjectURL(a.href);};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabbody').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));});
+$('loginForm').onsubmit=async e=>{e.preventDefault();const r=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(r.error){msg('Sign-in failed: '+r.error.message,true);return;}await bootAuth();};
+async function bootAuth(){const r=await sb.from('profiles').select('*').eq('id',(await sb.auth.getUser()).data.user.id).maybeSingle();if(r.error||!r.data||r.data.role!=='office'||!r.data.active){msg('This account is not an active Office account.',true);await sb.auth.signOut();return;}profile=r.data;$('login').classList.add('hidden');$('app').classList.remove('hidden');try{await loadProducts();}catch(e){msg(e.message,true);}}
+async function init(){if(!window.supabase||!cfg.SUPABASE_URL){msg('Supabase config unavailable.',true);return;}sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY);const s=await sb.auth.getSession();if(s.data.session)await bootAuth();}
+init();
+})();
+</script></body></html>
