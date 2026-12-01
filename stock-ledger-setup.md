@@ -7,7 +7,7 @@ This branch adds the first stock-ledger UI and SQL migration for Jai Maa Enterpr
 - Product name, packing/unit and rate editing; the UI does not offer a stock-balance field.
 - Stock inward entry with quantity, date/time, supplier/maker, bill number and bill details.
 - Opening, inward and outward movement history table with date-range CSV export.
-- SQL RPCs for product detail updates, inward stock and one-time opening stock.
+- SQL RPCs for product detail updates, inward stock and one-time opening stock; the Stock Ledger UI exposes opening stock entry.
 - A trigger to record stock decreases performed by the existing order workflow.
 - A database guard intended to reject direct stock balance changes from authenticated browser/API clients.
 
@@ -29,7 +29,7 @@ The current products schema appears to identify products by name and stores a si
 1. Review the stock migrations against the current production schema and take a backup.
 2. Confirm order_action is SECURITY DEFINER so the direct-edit guard does not break the existing order confirmation flow.
 3. Apply the original stock and customer/order stock migrations in their documented order.
-4. Apply `supabase-order-stock-product-id-fix.sql` after `supabase-customers-stock-migration.sql`; it makes new order items use product UUIDs and avoids stock deductions matching a different same-name packing variant.
+4. Apply `supabase-order-stock-product-id-fix.sql` after `supabase-customers-stock-migration.sql`; it attaches product UUIDs to order lines and avoids stock deductions matching a different same-name packing variant.
 5. Test with a non-production/test item: opening stock, inward stock, confirmed order deduction, cancellation/restock, date filtering and CSV.
 6. Resolve product variants and mixed-format quantities, then import opening stock from the private workbook through a controlled importer.
 7. Verify RLS and roles for office/salesman/customer before deploying.
