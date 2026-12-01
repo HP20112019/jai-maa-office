@@ -6,7 +6,7 @@ alter table public.products alter column rate drop not null;
 create table if not exists public.stock_movements (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references public.products(id) on delete restrict,
-  movement_type text not null check (movement_type in ('opening','inward','outward')),
+  movement_type text not null check (movement_type in ('opening','inward','outward','return')),
   quantity numeric(14,3) not null check (quantity > 0),
   occurred_at timestamptz not null default now(),
   supplier text,
@@ -138,7 +138,7 @@ declare
 begin
   select role into v_role from public.profiles
   where id = auth.uid() and active = true;
-  if v_role <> 'office' then raise exception 'not_allowed'; end if;
+  if coalesce(auth.role(),'') <> 'service_role' and v_role <> 'office' then raise exception 'not_allowed'; end if;
   if p_quantity is null or p_quantity < 0 then raise exception 'bad_quantity'; end if;
   select * into v_product from public.products where id=p_product_id for update;
   if not found then raise exception 'product_not_found'; end if;
@@ -173,7 +173,8 @@ for each row execute function public.stock_log_decrease();
 
 revoke all on function public.stock_set_opening(uuid,numeric,timestamptz,text) from public;
 revoke all on function public.stock_log_decrease() from public;
-grant execute on function public.stock_set_opening(uuid,numeric,timestamptz,text) to authenticated;
+revoke all on function public.stock_set_opening(uuid,numeric,timestamptz,text) from authenticated, anon, public;
+grant execute on function public.stock_set_opening(uuid,numeric,timestamptz,text) to service_role;
 
 
 -- Prevent browser/API clients from directly overwriting stock balances.
