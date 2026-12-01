@@ -1,40 +1,24 @@
-# Stock ledger setup — review before enabling
+# Stock ledger and order transaction history
 
-This branch adds the first stock-ledger UI and SQL migration for Jai Maa Enterprises.
+## Office UI
+- Product name, packing/unit and rate can be maintained.
+- Stock balance is not directly editable.
+- Office users can record stock inward with quantity, date/time, supplier, bill number and details.
+- The history section shows stock movements and order transactions with date filters and CSV export.
+- There is **no Opening Stock tab or opening-stock action** in the Office app.
 
-## Included
-- Office-only Stock Ledger page (stock.html).
-- Product name, packing/unit and rate editing; the UI does not offer a stock-balance field.
-- Stock inward entry with quantity, date/time, supplier/maker, bill number and bill details.
-- Stock movement history and a separate order transaction history, both with date-range CSV export.
-- SQL RPCs for product detail updates and inward stock. Opening stock is not editable from the Office UI.
-- Order stock deductions and cancellation returns recorded against the originating order ID.
-- A database guard intended to reject direct stock balance changes from authenticated browser/API clients.
+## Initial stock baseline
+Opening stock is an initial import from the private workbook, not a recurring Office operation. The opening-stock RPC is restricted to the trusted service-role importer; ordinary authenticated Office accounts cannot execute it. Do not commit stock quantities or rates to this public repository.
 
-## Important: not yet live
-This PR does not run SQL against the production Supabase project, import the Excel workbook, or change the live apps. Merge and database migration require review and deliberate action.
+The workbook has 138 Stock rows and a separate Rate Catalog. Preserve item names, packing, numeric rates including zero, and blank rates. Do not silently normalize mixed stock quantities such as cartons, sacks, packs, tins, or blank counts into the numeric stock balance until their stock-unit meaning is confirmed.
 
-## Workbook handling
-Keep the uploaded workbook private; do not commit inventory quantities or rates into this public GitHub Pages repository.
+## Database migration order
+1. Back up and review the current Supabase schema.
+2. Apply the existing stock ledger and customer/order stock migrations in the documented order.
+3. Apply `supabase-order-stock-product-id-fix.sql` after `supabase-customers-stock-migration.sql`; it enriches order lines with product UUIDs and prevents same-name packing variants from being deducted incorrectly.
+4. Apply `supabase-order-transaction-history.sql` after the stock ledger and product-ID migration. It secures opening stock access and records order-linked deductions and cancellation returns.
+5. Test stock inward, order confirmation/deduction, cancellation/return, date filters, order history and CSV export on a test item before enabling production use.
+6. Load the initial workbook quantities once through a trusted service-role importer, then verify every imported product and balance against the workbook.
 
-The source workbook has 138 Stock rows and a separate Rate Catalog. Preserve:
-- numeric rate 0 as 0;
-- blank rate as blank/null;
-- original item names and packing;
-- duplicate names with different packing as distinct variants.
-
-The current products schema appears to identify products by name and stores a single unit field. Before importing all rows, the schema should be extended to model packing/variant separately and the existing name uniqueness/upsert behavior reviewed. Some stock quantities are text (quantity plus carton/sack/tin wording); these must be reviewed rather than silently converted.
-
-## Deployment sequence
-1. Review the stock migrations against the current production schema and take a backup.
-2. Confirm order_action is SECURITY DEFINER so the direct-edit guard does not break the existing order confirmation flow.
-3. Apply the original stock and customer/order stock migrations in their documented order.
-4. Apply `supabase-order-stock-product-id-fix.sql` after `supabase-customers-stock-migration.sql`; it attaches product UUIDs to order lines and avoids stock deductions matching a different same-name packing variant.
-5. Test with a non-production/test item: opening stock, inward stock, confirmed order deduction, cancellation/restock, date filtering and CSV.
-6. Resolve product variants and mixed-format quantities, then import opening stock from the private workbook through a controlled importer.
-7. Verify RLS and roles for office/salesman/customer before deploying.
-
-The Office Operations page only changes customer-catalogue visibility. Stock quantity changes must go through the Stock Ledger.
-
-## Known limitation in this first draft
-Outward movements are captured when the existing order workflow decreases products.stock; the trigger currently does not attach the originating order ID. A later refinement should populate order_id directly from the order-action transaction context for complete transaction reporting.
+## Important
+The repository changes do not apply SQL to Supabase or write live stock balances. Existing stock movement rows created before order linkage remain unlinked; new order movements will include order number/customer through their order ID.
