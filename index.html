@@ -381,9 +381,12 @@ function detailView(o){
   /* delivery */
   h+='<section class="card stack"><div class="label">Delivery</div><div class="big">'+esc(fmtDate(o.delivery_date))+'</div>'+dueHtml(o);
   if(o.status!=='cancelled')h+='<div class="datebox noprint"><div class="field"><span>Change delivery date</span><input type="date" id="dd" data-bind="dd" value="'+esc(fv('dd',o.delivery_date||''))+'"></div><button class="btn" data-action="save-date"'+(state.busy?' disabled':'')+'>Save date</button></div>';
-  if(o.status==='confirmed'||o.status==='dispatched'){
+  if(o.status==='confirmed'){
     var assigned=find(state.drivers,o.driver_id),driverValue=fv('driver-id',o.driver_id||'');
     h+='<div class="stack noprint"><div class="field"><span>Assign delivery driver</span><select id="driver-id" data-bind="driver-id"><option value="">Choose driver</option>'+state.drivers.filter(function(d){return d.active;}).map(function(d){return '<option value="'+esc(d.id)+'"'+(String(driverValue)===String(d.id)?' selected':'')+'>'+esc(d.name)+' · '+esc(d.phone||'')+'</option>';}).join('')+'</select></div><button class="btn btn-primary" data-action="assign-driver"'+(state.busy?' disabled':'')+'>Assign / change driver</button>'+(assigned?'<p class="hint">Currently assigned: <b>'+esc(assigned.name)+'</b> · '+esc(assigned.phone||'')+'</p>':'<p class="hint">No driver assigned yet.</p>')+'</div>';
+  }else if(o.status==='dispatched'){
+    var dispatchedDriver=find(state.drivers,o.driver_id);
+    h+='<p class="hint">Driver assigned: <b>'+esc(dispatchedDriver?dispatchedDriver.name:'Not recorded')+'</b>'+(dispatchedDriver&&dispatchedDriver.phone?' · '+esc(dispatchedDriver.phone):'')+'</p>';
   }
   h+='</section>';
   /* complete */
@@ -406,7 +409,7 @@ function detailView(o){
   if(o.status==='replied')h+='<div class="note">Reply sent. Waiting for the salesman to confirm or negotiate again.</div>';
   /* actions */
   var b='';
-  if(o.status==='confirmed')b+='<button class="btn btn-primary" data-action="dispatch"'+(state.busy?' disabled':'')+'>Mark as dispatched</button>';
+  if(o.status==='confirmed')b+='<button class="btn btn-primary" data-action="dispatch"'+(state.busy||!o.driver_id?' disabled':'')+'>Mark as dispatched</button>'+(o.driver_id?'':'<p class="hint">Assign a driver in the Delivery section before dispatching.</p>');
   if(['sent','negotiation','replied','confirmed'].indexOf(o.status)>=0&&!o.is_complete){var a=state.confirm==='cancel';b+='<button class="btn btn-danger'+(a?' armed':'')+'" data-action="cancel"'+(state.busy?' disabled':'')+'>'+(a?'Tap again to cancel order':'Cancel order')+'</button>';}
   if(b)h+='<div class="btns noprint">'+b+'</div>';
   return h+'</div></div>';
