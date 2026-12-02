@@ -378,6 +378,19 @@ function detailView(o){
     (o.status==='replied'&&o.agreed_total!=null?'<div><dt>Office offer</dt><dd>'+money(o.agreed_total)+'</dd></div>':'')+
     (o.final_total!=null?'<div class="grand"><dt>Final confirmed total</dt><dd>'+money(o.final_total)+'</dd></div>':'')+'</dl>'+
     (o.notes?'<p class="hint" style="margin-top:10px">Notes: '+esc(o.notes)+'</p>':'')+'</section>'+timelineHtml()+'</div><div class="col">';
+  /* customer order approval / office confirmation */
+  if(o.customer_user_id){
+    var qrWait=o.payment_method==='qr'&&o.payment_status==='qr_customer_marked_paid';
+    var laterWait=o.payment_method==='pay_later'&&o.payment_status==='pay_later_pending_approval';
+    var paymentReady=(o.payment_method==='cod'&&o.payment_status==='cod_due')||(o.payment_method==='qr'&&o.payment_status==='paid_verified')||(o.payment_method==='pay_later'&&o.payment_status==='pay_later_approved');
+    h+='<section class="card stack"><div class="label">Customer order approval</div><p class="hint">Payment: '+esc(o.payment_method||'—')+' · '+esc((o.payment_status||'').replace(/_/g,' '))+'</p>';
+    if(qrWait)h+='<button class="btn btn-primary" data-action="customer-pay" data-pay-later="false"'+(state.busy?' disabled':'')+'>Verify QR payment</button>';
+    if(laterWait)h+='<button class="btn btn-primary" data-action="customer-pay" data-pay-later="true"'+(state.busy?' disabled':'')+'>Approve Pay Later</button>';
+    if(['sent','replied'].indexOf(o.status)>=0)h+='<button class="btn btn-good" data-action="customer-confirm"'+(state.busy||!paymentReady?' disabled':'')+'>Confirm customer order</button>'+(paymentReady?'':'<p class="hint">Confirm payment / Pay Later approval before confirming this order.</p>');
+    h+='</section>';
+  }else if(['sent','replied'].indexOf(o.status)>=0){
+    h+='<section class="card stack"><div class="label">Office order confirmation</div><p class="hint">Confirm this salesman order to release it for stock preparation.</p><button class="btn btn-primary" data-action="office-confirm"'+(state.busy?' disabled':'')+'>Confirm order</button></section>';
+  }
   /* delivery */
   h+='<section class="card stack"><div class="label">Delivery</div><div class="big">'+esc(fmtDate(o.delivery_date))+'</div>'+dueHtml(o);
   if(o.status!=='cancelled')h+='<div class="datebox noprint"><div class="field"><span>Change delivery date</span><input type="date" id="dd" data-bind="dd" value="'+esc(fv('dd',o.delivery_date||''))+'"></div><button class="btn" data-action="save-date"'+(state.busy?' disabled':'')+'>Save date</button></div>';
@@ -547,6 +560,9 @@ app.addEventListener('click',function(ev){
   if(!o)return;
   if(a==='dispatch'){act(o,'dispatch',{},'Marked as dispatched');}
   else if(a==='cancel'){if(state.confirm!=='cancel'){state.confirm='cancel';render();return;}act(o,'cancel',{},'Order cancelled');}
+  else if(a==='office-confirm'){if(state.busy)return;state.busy=true;render();sb.rpc('office_confirm_salesman_order',{p_order_id:o.id}).then(async function(r){state.busy=false;if(r.error){toast(errText(r.error));await refresh();return;}state.form={};toast('Order confirmed; stock deducted');await refresh();}).catch(async function(e){state.busy=false;toast(errText(e));await refresh();});}
+  else if(a==='customer-confirm'){if(state.busy)return;state.busy=true;render();sb.rpc('office_confirm_customer_order',{p_order_id:o.id}).then(async function(r){state.busy=false;if(r.error){toast(errText(r.error));await refresh();return;}state.form={};toast('Customer order confirmed');await refresh();}).catch(async function(e){state.busy=false;toast(errText(e));await refresh();});}
+  else if(a==='customer-pay'){if(state.busy)return;var approve=b.getAttribute('data-pay-later')==='true';state.busy=true;render();sb.rpc('office_confirm_order_payment',{p_order_id:o.id,p_approve_pay_later:approve}).then(async function(r){state.busy=false;if(r.error){toast(errText(r.error));await refresh();return;}state.form={};toast(approve?'Pay Later approved':'QR payment verified');await refresh();}).catch(async function(e){state.busy=false;toast(errText(e));await refresh();});}
   else if(a==='save-date'){var d=fv('dd',o.delivery_date||'');if(!d){toast('Choose a delivery date.');return;}act(o,'set_delivery',{p_date:d},'Delivery date saved');}
   else if(a==='assign-driver'){var driverId=fv('driver-id',o.driver_id||'');if(!driverId){toast('Choose a driver first.');return;}if(state.busy)return;state.busy=true;render();sb.rpc('office_assign_driver',{p_order_id:o.id,p_driver_id:driverId}).then(async function(r){state.busy=false;if(r.error){toast(errText(r.error));await refresh();return;}state.form={};toast('Driver assigned successfully');await refresh();}).catch(async function(e){state.busy=false;toast(errText(e));await refresh();});}
 });
