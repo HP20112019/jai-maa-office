@@ -174,7 +174,7 @@ var STATUS={sent:'New order',negotiation:'Price request',replied:'Office replied
 var ORDER=['sent','negotiation','replied','confirmed','dispatched','cancelled'];
 var ERR={invalid_state:'This order has already changed. The list has been refreshed; please check and try again.',order_not_found:'Order not found.',not_allowed:'You are not allowed to do this.',
   amount_required:'Enter the amount.',bad_decision:'Choose a reply.',delivery_date_required:'Choose a delivery date.',name_required:'Enter the name.',not_found:'Not found.',bad_action:'This action is not available.'};
-var state={status:'boot',profile:null,orders:[],people:[],products:[],customers:[],events:[],view:'home',openId:null,sort:'latest',
+var state={status:'boot',profile:null,orders:[],people:[],drivers:[],products:[],customers:[],events:[],view:'home',openId:null,sort:'latest',
   f:{status:'all',sm:'all',complete:'all',due:'all',q:''},form:{},confirm:null,editSm:null,editCustomer:null,busy:false,err:'',loadErr:''};
 var app=document.getElementById('app');
 
@@ -240,12 +240,12 @@ async function fetchAllOrders(){
   return all;
 }
 async function loadAll(){
-  var res=await Promise.all([fetchAllOrders(),sb.from('profiles').select('*'),sb.from('products').select('*').order('name',{ascending:true}),sb.from('customers').select('*').order('name',{ascending:true})]);
-  if(res[1].error)throw res[1].error;if(res[2].error)throw res[2].error;if(res[3].error)throw res[3].error;
+  var res=await Promise.all([fetchAllOrders(),sb.from('profiles').select('*'),sb.from('drivers').select('*').order('name',{ascending:true}),sb.from('products').select('*').order('name',{ascending:true}),sb.from('customers').select('*').order('name',{ascending:true})]);
+  if(res[1].error)throw res[1].error;if(res[2].error)throw res[2].error;if(res[3].error)throw res[3].error;if(res[4].error)throw res[4].error;
   var fresh=res[0];
   if(known){var added=fresh.filter(function(o){return !known[o.id];});if(added.length)toast('New order: '+added[0].customer_name+(added.length>1?' (+'+(added.length-1)+' more)':''));}
   known={};fresh.forEach(function(o){known[o.id]=1;});
-  state.orders=fresh;state.people=res[1].data||[];state.products=res[2].data||[];state.customers=res[3].data||[];state.loadErr='';
+  state.orders=fresh;state.people=res[1].data||[];state.drivers=res[2].data||[];state.products=res[3].data||[];state.customers=res[4].data||[];state.loadErr='';
 }
 async function loadEvents(){
   if(!state.openId){state.events=[];return;}
@@ -381,6 +381,10 @@ function detailView(o){
   /* delivery */
   h+='<section class="card stack"><div class="label">Delivery</div><div class="big">'+esc(fmtDate(o.delivery_date))+'</div>'+dueHtml(o);
   if(o.status!=='cancelled')h+='<div class="datebox noprint"><div class="field"><span>Change delivery date</span><input type="date" id="dd" data-bind="dd" value="'+esc(fv('dd',o.delivery_date||''))+'"></div><button class="btn" data-action="save-date"'+(state.busy?' disabled':'')+'>Save date</button></div>';
+  if(o.status==='confirmed'||o.status==='dispatched'){
+    var assigned=find(state.drivers,o.driver_id),driverValue=fv('driver-id',o.driver_id||'');
+    h+='<div class="stack noprint"><div class="field"><span>Assign delivery driver</span><select id="driver-id" data-bind="driver-id"><option value="">Choose driver</option>'+state.drivers.filter(function(d){return d.active;}).map(function(d){return '<option value="'+esc(d.id)+'"'+(String(driverValue)===String(d.id)?' selected':'')+'>'+esc(d.name)+' · '+esc(d.phone||'')+'</option>';}).join('')+'</select></div><button class="btn btn-primary" data-action="assign-driver"'+(state.busy?' disabled':'')+'>Assign / change driver</button>'+(assigned?'<p class="hint">Currently assigned: <b>'+esc(assigned.name)+'</b> · '+esc(assigned.phone||'')+'</p>':'<p class="hint">No driver assigned yet.</p>')+'</div>';
+  }
   h+='</section>';
   /* complete */
   h+='<section class="card stack"><div class="label">Completion</div>';
@@ -541,6 +545,7 @@ app.addEventListener('click',function(ev){
   if(a==='dispatch'){act(o,'dispatch',{},'Marked as dispatched');}
   else if(a==='cancel'){if(state.confirm!=='cancel'){state.confirm='cancel';render();return;}act(o,'cancel',{},'Order cancelled');}
   else if(a==='save-date'){var d=fv('dd',o.delivery_date||'');if(!d){toast('Choose a delivery date.');return;}act(o,'set_delivery',{p_date:d},'Delivery date saved');}
+  else if(a==='assign-driver'){var driverId=fv('driver-id',o.driver_id||'');if(!driverId){toast('Choose a driver first.');return;}if(state.busy)return;state.busy=true;render();sb.rpc('office_assign_driver',{p_order_id:o.id,p_driver_id:driverId}).then(async function(r){state.busy=false;if(r.error){toast(errText(r.error));await refresh();return;}state.form={};toast('Driver assigned successfully');await refresh();}).catch(async function(e){state.busy=false;toast(errText(e));await refresh();});}
 });
 app.addEventListener('keydown',function(ev){if(ev.key==='Enter'&&ev.target.matches&&ev.target.matches('tr[data-action=open]'))ev.target.click();});
 app.addEventListener('input',function(ev){
