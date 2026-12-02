@@ -147,6 +147,17 @@ input,select,textarea{border-radius:10px;transition:border-color .15s ease,box-s
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--info);box-shadow:0 0 0 3px color-mix(in srgb,var(--info) 18%,transparent)}
 @media(prefers-reduced-motion:reduce){.card,.btn,.tabs button,.bar .btn,.tbl tbody tr{transition:none}}
 
+
+/* Home dashboard: grouped office workflows */
+.home-intro{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.home-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.home-block{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 5px 18px #14243a0a;min-height:190px}
+.home-block h2{font-size:1.05rem}.home-block p{color:var(--muted);font-size:.84rem;margin:0;flex:1}
+.home-block .btns{margin-top:auto}.home-block .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.home-block .home-kicker{font-size:.72rem;color:var(--brand);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.home-shortcuts{display:flex;gap:8px;flex-wrap:wrap}
+.home-shortcuts a{color:var(--fg);text-decoration:none;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 12px;font-size:.84rem;font-weight:600}
+@media(max-width:560px){.home-grid{grid-template-columns:1fr}.home-block{min-height:unset}}
 </style>
 </head>
 <body>
@@ -163,7 +174,7 @@ var STATUS={sent:'New order',negotiation:'Price request',replied:'Office replied
 var ORDER=['sent','negotiation','replied','confirmed','dispatched','cancelled'];
 var ERR={invalid_state:'This order has already changed. The list has been refreshed; please check and try again.',order_not_found:'Order not found.',not_allowed:'You are not allowed to do this.',
   amount_required:'Enter the amount.',bad_decision:'Choose a reply.',delivery_date_required:'Choose a delivery date.',name_required:'Enter the name.',not_found:'Not found.',bad_action:'This action is not available.'};
-var state={status:'boot',profile:null,orders:[],people:[],products:[],customers:[],events:[],view:'orders',openId:null,sort:'latest',
+var state={status:'boot',profile:null,orders:[],people:[],products:[],customers:[],events:[],view:'home',openId:null,sort:'latest',
   f:{status:'all',sm:'all',complete:'all',due:'all',q:''},form:{},confirm:null,editSm:null,editCustomer:null,busy:false,err:'',loadErr:''};
 var app=document.getElementById('app');
 
@@ -433,6 +444,19 @@ function customersView(){
   state.customers.forEach(function(c){var armed=state.confirm==='c:'+c.id;h+='<div class="srow"><div><div class="nm">'+esc(c.name)+(c.active===false?' · Inactive':'')+'</div><div class="sub">'+esc(c.address||'')+' · '+esc(c.phone||'')+'</div></div><div class="btns"><button class="btn btn-small" data-action="edit-customer" data-id="'+esc(c.id)+'">Edit</button><button class="btn btn-small btn-danger'+(armed?' armed':'')+'" data-action="del-customer" data-id="'+esc(c.id)+'">'+(armed?'Tap again':'Delete')+'</button></div></div>';});
   return h+'</div>';
 }
+function homeDashboard(){
+  var counts=tileCounts();
+  var h='<section class="stack"><div class="home-intro"><div><h1>Office Dashboard</h1><p class="sub">Choose a department to open its functions.</p></div><div class="home-shortcuts"><button class="btn btn-primary" data-action="tab" data-t="orders">Open all orders</button><a href="operations.html?tab=orders">Customer payment & dispatch</a></div></div>';
+  h+='<div class="tiles"><button class="tile'+(counts.sent?' hot':'')+'" data-action="tab" data-t="orders"><b>'+counts.sent+'</b><span>New orders · open orders</span></button><button class="tile'+(counts.negotiation?' hot':'')+'" data-action="tab" data-t="orders"><b>'+counts.negotiation+'</b><span>Price requests</span></button><button class="tile'+(counts.overdue?' alert':'')+'" data-action="tab" data-t="orders"><b>'+counts.overdue+'</b><span>Overdue deliveries</span></button></div>';
+  h+='<div class="home-grid">';
+  h+='<article class="home-block"><div class="home-kicker">01 · Sales & orders</div><h2>Orders & Dispatch</h2><p>Review incoming orders, negotiate rates, confirm orders, set delivery dates, dispatch and mark completion.</p><div class="btns"><button class="btn btn-primary" data-action="tab" data-t="orders">Open Orders</button></div></article>';
+  h+='<article class="home-block"><div class="home-kicker">02 · Stock control</div><h2>Inventory & Products</h2><p>View products and rates, manage catalogue visibility, record stock inward and inspect stock/order transaction history.</p><div class="btns"><button class="btn btn-primary" data-action="tab" data-t="products">Products overview</button><a class="btn" href="stock.html">Stock Ledger</a><a class="btn" href="operations.html?tab=stock">Catalogue visibility</a></div></article>';
+  h+='<article class="home-block"><div class="home-kicker">03 · Customer database</div><h2>Customers</h2><p>Add or update customer shops, maintain contact details and review customer records.</p><div class="btns"><button class="btn btn-primary" data-action="tab" data-t="customers">Open Customers</button><a class="btn" href="operations.html?tab=accounts">Customer account approvals</a></div></article>';
+  h+='<article class="home-block"><div class="home-kicker">04 · Field team</div><h2>Sales Team & Drivers</h2><p>Review salesman performance and profiles, manage driver records, and assign drivers to dispatches.</p><div class="btns"><button class="btn btn-primary" data-action="tab" data-t="salesmen">Salesmen</button><a class="btn" href="operations.html?tab=drivers">Drivers</a></div></article>';
+  h+='<article class="home-block"><div class="home-kicker">05 · Finance</div><h2>Payments & Accounts</h2><p>Verify QR payments, approve Pay Later requests and maintain bank details and customer-facing QR information.</p><div class="btns"><a class="btn btn-primary" href="operations.html?tab=orders">Payment verification</a><a class="btn" href="operations.html?tab=bank">Bank / QR settings</a></div></article>';
+  h+='<article class="home-block"><div class="home-kicker">06 · Records</div><h2>Reports & History</h2><p>Export order lists and view stock movements, order transaction history and CSV records.</p><div class="btns"><a class="btn btn-primary" href="stock.html?tab=history">Stock & order history</a><button class="btn" data-action="tab" data-t="orders">Order CSV export</button></div></article>';
+  h+='</div></section>';return h;
+}
 function mainView(){
   var right='<div class="btns"><a class="btn btn-small" href="operations.html">Operations</a><span class="sub" style="align-self:center">'+esc(state.profile.name||'Office')+'</span><button class="btn btn-small" data-action="signout">Sign out</button></div>';
   var h=brandBar('Main Office · Orders',right);
@@ -440,7 +464,8 @@ function mainView(){
   var o=state.openId?find(state.orders,state.openId):null;
   if(o)return h+detailView(o);
   state.openId=null;
-  h+='<div class="tabs" role="group" aria-label="Section">'+[['orders','Orders'],['salesmen','Salesmen'],['customers','Customers'],['products','Products']].map(function(t){return '<button data-action="tab" data-t="'+t[0]+'" aria-pressed="'+(state.view===t[0])+'">'+t[1]+'</button>';}).join('')+'</div>';
+  if(state.view==='home')return h+homeDashboard();
+  h+='<div class="tabs" role="group" aria-label="Section"><button data-action="tab" data-t="home">← Dashboard</button>'+[['orders','Orders'],['salesmen','Salesmen'],['customers','Customers'],['products','Products']].map(function(t){return '<button data-action="tab" data-t="'+t[0]+'" aria-pressed="'+(state.view===t[0])+'">'+t[1]+'</button>';}).join('')+'</div>';
   return h+(state.view==='orders'?ordersView():state.view==='salesmen'?salesmenView():state.view==='customers'?customersView():productsView());
 }
 function view(){
