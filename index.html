@@ -369,7 +369,7 @@ function printChallan(o){
 }
 function detailView(o){
   var h='<div class="bar noprint"><button class="btn" data-action="back">← All orders</button><button class="btn" data-action="print">Print order</button><button class="btn btn-primary" data-action="print-challan">Print delivery challan</button></div>';
-  h+='<div class="bar"><div><div class="sub">'+esc(o.order_no)+' · created '+esc(fmtTime(o.created_at))+'</div><h1>'+esc(o.customer_name)+'</h1><div class="sub">'+esc([o.customer_place,o.customer_phone].filter(Boolean).join(' · '))+'</div><div class="sub">Salesman: '+esc(o.salesman_name)+'</div></div><div class="btns">'+orderStatusPill(o)+(o.status==='cancelled'||o.is_complete?'':completePill(o))+'</div></div>';
+  h+='<div class="bar"><div><div class="sub">'+esc(o.order_no)+' · created '+esc(fmtTime(o.created_at))+'</div><h1>'+esc(o.customer_name)+'</h1><div class="sub">'+esc([o.customer_place,o.customer_phone].filter(Boolean).join(' · '))+'</div><div class="sub">Salesman: '+esc(o.salesman_name)+'</div><div class="sub">Payment: '+esc(({cod:'Cash on Delivery',qr:'Online Payment',pay_later:'Pay Later'}[o.payment_method]||'Not selected'))+' · '+esc((o.payment_status||'not_applicable').replace(/_/g,' '))+'</div></div><div class="btns">'+orderStatusPill(o)+(o.status==='cancelled'||o.is_complete?'':completePill(o))+'</div></div>';
   h+='<div class="detail"><div class="col"><section class="card"><div class="items">';
   (o.items||[]).forEach(function(it){h+='<div class="it"><div style="min-width:0"><div>'+esc(it.name)+'</div><div class="q">'+esc(it.qty)+' '+esc(it.unit||'')+' × '+money(it.rate)+'</div></div><div class="a">'+money((Number(it.qty)||0)*(Number(it.rate)||0))+'</div></div>';});
   h+='</div><dl class="tot"><div><dt>Items total</dt><dd>'+money(o.subtotal)+'</dd></div>'+(Number(o.discount)?'<div><dt>Discount</dt><dd class="neg">− '+money(o.discount)+'</dd></div>':'')+
@@ -523,8 +523,8 @@ async function act(o,action,extra,okMsg){
   await loadEvents();state.confirm=null;state.form={};toast(okMsg||'Done');render();return true;
 }
 function csvDownload(list){
-  var rows=[['Order No','Created','Salesman','Customer','Phone','Place','Status','Complete','Deliver by','Items','Items total','Discount','Original total','Final / agreed total']];
-  list.forEach(function(o){rows.push([o.order_no,(o.created_at||'').slice(0,10),o.salesman_name,o.customer_name,o.customer_phone||'',o.customer_place||'',STATUS[o.status]||o.status,o.is_complete?'Yes':'No',o.delivery_date||'',
+  var rows=[['Order No','Created','Salesman','Customer','Phone','Place','Payment method','Payment status','Status','Complete','Deliver by','Items','Items total','Discount','Original total','Final / agreed total']];
+  list.forEach(function(o){rows.push([o.order_no,(o.created_at||'').slice(0,10),o.salesman_name,o.customer_name,o.customer_phone||'',o.customer_place||'',({cod:'Cash on Delivery',qr:'Online Payment',pay_later:'Pay Later'}[o.payment_method]||''),(o.payment_status||''),STATUS[o.status]||o.status,o.is_complete?'Yes':'No',o.delivery_date||'',
     (o.items||[]).map(function(i){return i.name+' x'+i.qty+(i.unit?' '+i.unit:'')+' @'+i.rate;}).join('; '),o.subtotal,o.discount,o.total,effTotal(o)]);});
   var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');
   try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));a.download='jai-maa-orders-'+todayStr()+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},1500);toast('CSV downloaded');}
